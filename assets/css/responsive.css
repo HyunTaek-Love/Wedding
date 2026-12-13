@@ -430,3 +430,30 @@ html.kakao-browser .hero__scroll {
   margin: 0 !important;
   padding: 0 !important;
 }
+
+/* ==========================================================
+   HERO IMAGE - SHOW THE COMPLETE ORIGINAL IMAGE
+========================================================== */
+
+#hero {
+  background-color: #f5d6df;
+}
+
+#hero .hero__background {
+  background-color: #f5d6df;
+
+  background-size: contain !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+/* KakaoTalk browser */
+html.kakao-browser #hero .hero__background {
+  background-size: contain !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
