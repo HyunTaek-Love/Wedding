@@ -457,3 +457,32 @@ html.kakao-browser #hero .hero__background {
   background-position: center center !important;
   background-repeat: no-repeat !important;
 }
+
+/* ==========================================================
+   MOBILE HERO - MATCH ORIGINAL IMAGE RATIO (2:3)
+========================================================== */
+
+@media (max-width: 768px) {
+  #hero.hero {
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+  }
+
+  #hero .hero__background {
+    position: absolute;
+    inset: 0;
+
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+
+    transform: none !important;
+  }
+
+  #hero .hero__content {
+    height: 100%;
+  }
+}
