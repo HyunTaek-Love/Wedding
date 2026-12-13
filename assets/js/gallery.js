@@ -16,38 +16,58 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (total < 2) return;
 
-  // 실제 사진을 기준으로 썸네일 생성
+  // 기존 썸네일을 비우고 실제 갤러리 이미지로 다시 생성
   thumbnails.innerHTML = "";
 
-  const thumbnailButtons = originalSlides.map((slide, index) => {
-    const originalImage = slide.querySelector("img");
-    const button = document.createElement("button");
-    const image = document.createElement("img");
+  const thumbnailButtons = originalSlides
+    .map((slide, index) => {
+      const originalImage = slide.querySelector("img");
 
-    button.type = "button";
-    button.className = "gallery__thumbnail";
-    button.setAttribute("aria-label", `${index + 1}번째 사진 보기`);
+      if (!originalImage) return null;
 
-    image.src = originalImage.src;
-    image.alt = "";
-    image.loading = "lazy";
-    image.draggable = false;
+      // 원본 이미지의 경로를 그대로 사용
+      const imageSrc =
+        originalImage.getAttribute("src") ||
+        originalImage.currentSrc ||
+        originalImage.src;
 
-    button.appendChild(image);
-    thumbnails.appendChild(button);
+      const button = document.createElement("button");
+      const image = document.createElement("img");
 
-    button.addEventListener("click", () => {
-      stopAuto();
+      button.type = "button";
+      button.className = "gallery__thumbnail";
+      button.setAttribute("aria-label", `${index + 1}번째 사진 보기`);
 
-      goTo(index + 1);
+      image.setAttribute("src", imageSrc);
+      image.alt = "";
+      image.loading = "eager";
+      image.decoding = "async";
+      image.draggable = false;
 
-      restartAuto();
-    });
+      image.addEventListener("error", () => {
+        button.classList.add("gallery__thumbnail--error");
+        console.warn("갤러리 썸네일 이미지 로딩 실패:", imageSrc);
+      });
 
-    return button;
-  });
+      button.appendChild(image);
+      thumbnails.appendChild(button);
 
-  // 무한 루프용 앞뒤 복제 사진
+      button.addEventListener("click", () => {
+        stopAuto();
+        goTo(index + 1);
+        restartAuto();
+      });
+
+      return button;
+    })
+    .filter(Boolean);
+
+  if (thumbnailButtons.length !== total) {
+    console.warn("갤러리 원본 이미지와 썸네일 개수가 일치하지 않습니다.");
+    return;
+  }
+
+  // 무한 루프를 위한 앞/뒤 복제 슬라이드
   const firstClone = originalSlides[0].cloneNode(true);
   const lastClone = originalSlides[total - 1].cloneNode(true);
 
@@ -60,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
   track.insertBefore(lastClone, originalSlides[0]);
   track.appendChild(firstClone);
 
-  // 복제 사진을 눌러도 원본 사진의 확대 보기가 열리도록 연결
+  // 복제 슬라이드 이미지 클릭 시 원본 이미지 확대
   firstClone.querySelector("img")?.addEventListener("click", () => {
     originalSlides[0].querySelector("img")?.click();
   });
@@ -79,11 +99,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function setPosition(animate = true) {
     track.style.transition = animate ? transitionValue : "none";
+
     track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
   }
 
   function getRealIndex() {
     return (current - 1 + total) % total;
+  }
+
+  // 현재 선택된 썸네일을 가로 스크롤 영역 중앙에 배치
+  function centerThumbnail(button) {
+    if (!button) return;
+
+    const buttonRect = button.getBoundingClientRect();
+    const containerRect = thumbnails.getBoundingClientRect();
+
+    const buttonCenter =
+      buttonRect.left -
+      containerRect.left +
+      thumbnails.scrollLeft +
+      buttonRect.width / 2;
+
+    const targetLeft = buttonCenter - thumbnails.clientWidth / 2;
+
+    thumbnails.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: "smooth",
+    });
   }
 
   function updateThumbnails() {
@@ -101,19 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // 현재 썸네일이 보이는 영역의 가운데로 이동
-    const activeButton = thumbnailButtons[realIndex];
-
-    if (activeButton) {
-      const targetLeft =
-        activeButton.offsetLeft -
-        (thumbnails.clientWidth - activeButton.clientWidth) / 2;
-
-      thumbnails.scrollTo({
-        left: Math.max(0, targetLeft),
-        behavior: "smooth",
-      });
-    }
+    centerThumbnail(thumbnailButtons[realIndex]);
   }
 
   function goTo(index) {
@@ -134,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
     goTo(current - 1);
   }
 
-  // 복제 사진에 도착하면 원본 위치로 자연스럽게 이어 붙임
+  // 복제 슬라이드에 도착하면 원본 위치로 이동
   track.addEventListener("transitionend", (event) => {
     if (event.target !== track || event.propertyName !== "transform") {
       return;
@@ -154,6 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateThumbnails();
   });
 
+  // 다음 버튼
   nextButton?.addEventListener("click", (event) => {
     event.preventDefault();
 
@@ -162,6 +193,7 @@ document.addEventListener("DOMContentLoaded", () => {
     restartAuto();
   });
 
+  // 이전 버튼
   prevButton?.addEventListener("click", (event) => {
     event.preventDefault();
 
@@ -170,11 +202,14 @@ document.addEventListener("DOMContentLoaded", () => {
     restartAuto();
   });
 
+  // 자동 슬라이드
   function startAuto() {
     stopAuto();
 
     autoSlide = setInterval(() => {
-      if (!isAnimating) nextSlide();
+      if (!isAnimating) {
+        nextSlide();
+      }
     }, 4000);
   }
 
@@ -189,6 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
     startAuto();
   }
 
+  // 모바일 터치 스와이프
   track.addEventListener(
     "touchstart",
     (event) => {
@@ -220,10 +256,11 @@ document.addEventListener("DOMContentLoaded", () => {
     { passive: true },
   );
 
+  // 마우스를 올리면 자동 슬라이드 정지
   gallery.addEventListener("mouseenter", stopAuto);
   gallery.addEventListener("mouseleave", startAuto);
 
-  // 초기 위치는 첫 번째 원본 사진
+  // 첫 번째 원본 슬라이드에서 시작
   setPosition(false);
   updateThumbnails();
   startAuto();
