@@ -12,9 +12,9 @@ const copyLinkButton = document.getElementById("copyLinkButton");
 ========================================================== */
 
 const SHARE = {
-  title: "홍길동 ♥ 김영희 결혼합니다.",
+  title: "김정택 ♥ 김희현 결혼합니다.",
 
-  description: "2027년 5월 15일 오후 2시\n소중한 날에 함께해 주세요.",
+  description: "2027년 2월 20일 오후 4시 50분 \n소중한 날에 함께해 주세요.",
 
   image: window.location.origin + "/assets/images/og.jpg",
 
