@@ -1,65 +1,65 @@
 document.addEventListener("DOMContentLoaded", () => {
   const gallery = document.querySelector(".gallery__slider");
+  const track = gallery?.querySelector(".gallery__track");
   const thumbnails = document.getElementById("galleryThumbnails");
 
-  if (!gallery || !thumbnails) return;
+  if (!gallery || !track || !thumbnails) return;
 
-  const track = gallery.querySelector(".gallery__track");
   const prevButton = gallery.querySelector(".gallery__nav--prev");
   const nextButton = gallery.querySelector(".gallery__nav--next");
+  const imageFiles = Array.isArray(window.WEDDING_GALLERY_IMAGES)
+    ? window.WEDDING_GALLERY_IMAGES
+    : [];
 
-  if (!track) return;
-
-  const originalSlides = Array.from(track.querySelectorAll(".gallery__slide"));
-
-  const total = originalSlides.length;
-
-  if (total < 2) return;
-
-  // 썸네일은 원본 23장을 각각 한 번씩만 표시
-  thumbnails.innerHTML = "";
-
-  const baseThumbnailButtons = originalSlides
-    .map((slide, index) => {
-      const originalImage = slide.querySelector("img");
-      if (!originalImage) return null;
-
-      const imageSrc =
-        originalImage.getAttribute("src") ||
-        originalImage.currentSrc ||
-        originalImage.src;
-
-      const button = document.createElement("button");
-      const image = document.createElement("img");
-
-      button.type = "button";
-      button.className = "gallery__thumbnail";
-      button.dataset.index = String(index);
-      button.setAttribute("aria-label", `${index + 1}번째 사진 보기`);
-
-      image.setAttribute("src", imageSrc);
-      image.alt = "";
-      image.loading = "eager";
-      image.decoding = "async";
-      image.draggable = false;
-
-      image.addEventListener("error", () => {
-        button.classList.add("gallery__thumbnail--error");
-        console.warn("갤러리 썸네일 이미지 로딩 실패:", imageSrc);
-      });
-
-      button.appendChild(image);
-      return button;
-    })
-    .filter(Boolean);
-
-  if (baseThumbnailButtons.length !== total) {
-    console.warn("갤러리 원본 이미지와 썸네일 개수가 일치하지 않습니다.");
+  if (imageFiles.length === 0) {
+    track.innerHTML = '<p class="gallery__empty">등록된 사진이 없습니다.</p>';
+    thumbnails.hidden = true;
+    console.error("갤러리 이미지 목록을 불러오지 못했습니다.");
     return;
   }
 
-  // 원본 23장만 반복 복제해 무한 순환 레일을 만든다.
-  // 각 썸네일은 실제 gallery01~gallery23 이미지만 가리킨다.
+  // 이미지 목록은 GitHub Actions가 폴더를 검색해 자동 생성한다.
+  const originalSlides = imageFiles.map((file, index) => {
+    const slide = document.createElement("div");
+    const image = document.createElement("img");
+
+    slide.className = "gallery__slide";
+    image.src = file;
+    image.alt = `웨딩사진 ${index + 1}`;
+    image.loading = index === 0 ? "eager" : "lazy";
+    image.decoding = "async";
+    image.draggable = false;
+
+    slide.appendChild(image);
+    return slide;
+  });
+
+  const total = originalSlides.length;
+  track.replaceChildren(...originalSlides);
+
+  thumbnails.innerHTML = "";
+
+  const baseThumbnailButtons = originalSlides.map((slide, index) => {
+    const button = document.createElement("button");
+    const image = document.createElement("img");
+    const source = slide.querySelector("img");
+
+    button.type = "button";
+    button.className = "gallery__thumbnail";
+    button.dataset.index = String(index);
+    button.setAttribute("aria-label", `${index + 1}번째 사진 보기`);
+
+    image.src = source.src;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.draggable = false;
+
+    button.appendChild(image);
+    return button;
+  });
+
+  // 썸네일 레일을 반복 구성해 마지막 → 첫 번째 이동도 자연스럽게 만든다.
   const thumbnailCopies = 5;
   for (let copy = 0; copy < thumbnailCopies; copy += 1) {
     baseThumbnailButtons.forEach((button) => {
@@ -71,34 +71,18 @@ document.addEventListener("DOMContentLoaded", () => {
     thumbnails.querySelectorAll(".gallery__thumbnail"),
   );
 
-  // 썸네일 목록 클릭은 이벤트 위임으로 처리해 복제 묶음에도 적용
-  thumbnails.addEventListener("click", (event) => {
-    const button = event.target.closest(".gallery__thumbnail");
-    if (!button || !thumbnails.contains(button)) return;
-
-    const index = Number(button.dataset.index);
-    if (!Number.isInteger(index)) return;
-
-    stopAuto();
-    thumbnailPosition = total * 2 + index;
-    goTo(index + 1);
-    restartAuto();
-  });
-
-  // 무한 루프를 위한 앞/뒤 복제 슬라이드
+  // 앞뒤 복제 슬라이드로 메인 이미지 무한 루프 구성
   const firstClone = originalSlides[0].cloneNode(true);
   const lastClone = originalSlides[total - 1].cloneNode(true);
 
   firstClone.classList.add("gallery__slide--clone");
   lastClone.classList.add("gallery__slide--clone");
-
   firstClone.setAttribute("aria-hidden", "true");
   lastClone.setAttribute("aria-hidden", "true");
 
   track.insertBefore(lastClone, originalSlides[0]);
   track.appendChild(firstClone);
 
-  // 복제 슬라이드 이미지 클릭 시 원본 이미지 확대
   firstClone.querySelector("img")?.addEventListener("click", () => {
     originalSlides[0].querySelector("img")?.click();
   });
@@ -108,18 +92,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   let current = 1;
-  // 5개 반복 레일의 정중앙 묶음에서 시작
   let thumbnailPosition = total * 2;
   let autoSlide = null;
   let isAnimating = false;
   let touchStartX = 0;
   let touchStartY = 0;
 
-  const transitionValue = "transform 0.45s ease";
-
   function setPosition(animate = true) {
-    track.style.transition = animate ? transitionValue : "none";
-
+    track.style.transition = animate ? "transform 0.45s ease" : "none";
     track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
   }
 
@@ -127,37 +107,33 @@ document.addEventListener("DOMContentLoaded", () => {
     return (current - 1 + total) % total;
   }
 
-  // 현재 선택된 썸네일을 가로 스크롤 영역 중앙에 배치
   function centerThumbnail(button, behavior = "smooth") {
     if (!button) return;
 
     const buttonRect = button.getBoundingClientRect();
     const containerRect = thumbnails.getBoundingClientRect();
-
     const buttonCenter =
       buttonRect.left -
       containerRect.left +
       thumbnails.scrollLeft +
       buttonRect.width / 2;
 
-    const targetLeft = buttonCenter - thumbnails.clientWidth / 2;
-
     thumbnails.scrollTo({
-      left: Math.max(0, targetLeft),
+      left: Math.max(0, buttonCenter - thumbnails.clientWidth / 2),
       behavior,
     });
   }
 
   function updateThumbnails(behavior = "smooth") {
-    // 레일의 양 끝에 가까워졌을 때만 같은 사진 위치로 순간 재배치한다.
-    // 따라서 23 → 01 전환은 다음 복제 묶음의 바로 다음 썸네일로 이어진다.
     let rebased = false;
+
     if (thumbnailPosition < total || thumbnailPosition >= total * 4) {
       thumbnailPosition = total * 2 + getRealIndex();
       rebased = true;
     }
 
     const activeButton = thumbnailButtons[thumbnailPosition];
+
     thumbnailButtons.forEach((button) => {
       const active = button === activeButton;
       button.classList.toggle("active", active);
@@ -177,10 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     current = index;
     isAnimating = true;
-
     setPosition(true);
-
-    // 메인 사진의 무한 순환과 별개로 썸네일은 한 칸씩 자연스럽게 이동
     updateThumbnails("smooth");
   }
 
@@ -196,11 +169,21 @@ document.addEventListener("DOMContentLoaded", () => {
     goTo(current - 1);
   }
 
-  // 복제 슬라이드에 도착하면 원본 위치로 이동
+  thumbnails.addEventListener("click", (event) => {
+    const button = event.target.closest(".gallery__thumbnail");
+    if (!button || !thumbnails.contains(button) || isAnimating) return;
+
+    const index = Number(button.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= total) return;
+
+    stopAuto();
+    thumbnailPosition = total * 2 + index;
+    goTo(index + 1);
+    restartAuto();
+  });
+
   track.addEventListener("transitionend", (event) => {
-    if (event.target !== track || event.propertyName !== "transform") {
-      return;
-    }
+    if (event.target !== track || event.propertyName !== "transform") return;
 
     if (current === total + 1) {
       current = 1;
@@ -213,41 +196,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     isAnimating = false;
-    updateThumbnails("auto");
+    // 스크롤 중인 썸네일을 다시 auto로 이동시키지 않도록 선택 상태만 동기화한다.
+    const activeButton = thumbnailButtons[thumbnailPosition];
+    thumbnailButtons.forEach((button) => {
+      const active = button === activeButton;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    });
   });
 
-  // 다음 버튼
   nextButton?.addEventListener("click", (event) => {
     event.preventDefault();
-
     stopAuto();
     nextSlide();
     restartAuto();
   });
 
-  // 이전 버튼
   prevButton?.addEventListener("click", (event) => {
     event.preventDefault();
-
     stopAuto();
     prevSlide();
     restartAuto();
   });
 
-  // 자동 슬라이드
   function startAuto() {
     stopAuto();
-
-    autoSlide = setInterval(() => {
-      if (!isAnimating) {
-        nextSlide();
-      }
+    autoSlide = window.setInterval(() => {
+      if (!isAnimating) nextSlide();
     }, 4000);
   }
 
   function stopAuto() {
     if (autoSlide !== null) {
-      clearInterval(autoSlide);
+      window.clearInterval(autoSlide);
       autoSlide = null;
     }
   }
@@ -256,13 +238,12 @@ document.addEventListener("DOMContentLoaded", () => {
     startAuto();
   }
 
-  // 모바일 터치 스와이프
   track.addEventListener(
     "touchstart",
     (event) => {
+      if (event.touches.length !== 1) return;
       touchStartX = event.changedTouches[0].clientX;
       touchStartY = event.changedTouches[0].clientY;
-
       stopAuto();
     },
     { passive: true },
@@ -271,16 +252,17 @@ document.addEventListener("DOMContentLoaded", () => {
   track.addEventListener(
     "touchend",
     (event) => {
-      const dx = touchStartX - event.changedTouches[0].clientX;
+      if (event.changedTouches.length !== 1) {
+        restartAuto();
+        return;
+      }
 
+      const dx = touchStartX - event.changedTouches[0].clientX;
       const dy = touchStartY - event.changedTouches[0].clientY;
 
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 0) {
-          nextSlide();
-        } else {
-          prevSlide();
-        }
+        if (dx > 0) nextSlide();
+        else prevSlide();
       }
 
       restartAuto();
@@ -288,12 +270,10 @@ document.addEventListener("DOMContentLoaded", () => {
     { passive: true },
   );
 
-  // 마우스를 올리면 자동 슬라이드 정지
   gallery.addEventListener("mouseenter", stopAuto);
   gallery.addEventListener("mouseleave", startAuto);
 
-  // 첫 번째 원본 슬라이드에서 시작
   setPosition(false);
-  updateThumbnails();
+  updateThumbnails("auto");
   startAuto();
 });
