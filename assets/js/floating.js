@@ -59,6 +59,23 @@ bgm?.addEventListener("pause", updateMusicButton);
 bgm?.addEventListener("ended", updateMusicButton);
 
 /* ==========================================================
+   STOP MUSIC WHEN THE PAGE IS NO LONGER IN THE FOREGROUND
+========================================================== */
+
+// 홈 버튼, 앱 전환, 다른 탭 이동 등으로 페이지가 숨겨지면 음악 정지
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    pauseMusic();
+  }
+});
+
+// 외부 지도 앱 실행 등으로 브라우저가 포커스를 잃는 상황도 처리
+window.addEventListener("blur", pauseMusic);
+
+// 페이지 이탈/브라우저 내비게이션 직전에도 정지
+window.addEventListener("pagehide", pauseMusic);
+
+/* ==========================================================
    FIRST USER INTERACTION
 ========================================================== */
 
