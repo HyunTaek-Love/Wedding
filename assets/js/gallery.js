@@ -58,9 +58,18 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  baseThumbnailButtons.forEach((button) => thumbnails.appendChild(button));
+  // 유효한 23개 썸네일을 3회 이어 붙여 23 → 01 경계에서도 다음 01이 바로 보이게 함.
+  // 모두 원본 버튼의 복제이므로 gallery24/25 같은 존재하지 않는 이미지 경로는 생성되지 않음.
+  const thumbnailCopies = 3;
+  for (let copy = 0; copy < thumbnailCopies; copy += 1) {
+    baseThumbnailButtons.forEach((button) => {
+      thumbnails.appendChild(copy === 0 ? button : button.cloneNode(true));
+    });
+  }
 
-  const thumbnailButtons = baseThumbnailButtons;
+  const thumbnailButtons = Array.from(
+    thumbnails.querySelectorAll(".gallery__thumbnail"),
+  );
 
   // 썸네일 목록 클릭은 이벤트 위임으로 처리해 복제 묶음에도 적용
   thumbnails.addEventListener("click", (event) => {
@@ -71,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!Number.isInteger(index)) return;
 
     stopAuto();
+    thumbnailPosition = total + index;
     goTo(index + 1);
     restartAuto();
   });
@@ -98,6 +108,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   let current = 1;
+  // 중앙 반복 묶음에서 시작해 양방향으로 순환
+  let thumbnailPosition = total;
   let autoSlide = null;
   let isAnimating = false;
   let touchStartX = 0;
@@ -137,7 +149,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateThumbnails(behavior = "smooth") {
-    const activeButton = thumbnailButtons[getRealIndex()];
+    // 중앙 묶음 밖으로 벗어나면 동일한 이미지가 중앙에 오도록 조용히 재배치
+    let rebased = false;
+    if (thumbnailPosition < total || thumbnailPosition >= total * 2) {
+      thumbnailPosition = total + getRealIndex();
+      rebased = true;
+    }
+
+    const activeButton = thumbnailButtons[thumbnailPosition];
     thumbnailButtons.forEach((button) => {
       const active = button === activeButton;
       button.classList.toggle("active", active);
@@ -149,7 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    centerThumbnail(activeButton, behavior);
+    centerThumbnail(activeButton, rebased ? "auto" : behavior);
   }
 
   function goTo(index) {
@@ -167,11 +186,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function nextSlide() {
     if (isAnimating) return;
+    thumbnailPosition += 1;
     goTo(current + 1);
   }
 
   function prevSlide() {
     if (isAnimating) return;
+    thumbnailPosition -= 1;
     goTo(current - 1);
   }
 
