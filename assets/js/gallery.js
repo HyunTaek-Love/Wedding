@@ -58,9 +58,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  // 유효한 23개 썸네일을 3회 이어 붙여 23 → 01 경계에서도 다음 01이 바로 보이게 함.
-  // 모두 원본 버튼의 복제이므로 gallery24/25 같은 존재하지 않는 이미지 경로는 생성되지 않음.
-  const thumbnailCopies = 3;
+  // 원본 23장만 반복 복제해 무한 순환 레일을 만든다.
+  // 각 썸네일은 실제 gallery01~gallery23 이미지만 가리킨다.
+  const thumbnailCopies = 5;
   for (let copy = 0; copy < thumbnailCopies; copy += 1) {
     baseThumbnailButtons.forEach((button) => {
       thumbnails.appendChild(copy === 0 ? button : button.cloneNode(true));
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!Number.isInteger(index)) return;
 
     stopAuto();
-    thumbnailPosition = total + index;
+    thumbnailPosition = total * 2 + index;
     goTo(index + 1);
     restartAuto();
   });
@@ -108,8 +108,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   let current = 1;
-  // 중앙 반복 묶음에서 시작해 양방향으로 순환
-  let thumbnailPosition = total;
+  // 5개 반복 레일의 정중앙 묶음에서 시작
+  let thumbnailPosition = total * 2;
   let autoSlide = null;
   let isAnimating = false;
   let touchStartX = 0;
@@ -149,10 +149,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateThumbnails(behavior = "smooth") {
-    // 중앙 묶음 밖으로 벗어나면 동일한 이미지가 중앙에 오도록 조용히 재배치
+    // 레일의 양 끝에 가까워졌을 때만 같은 사진 위치로 순간 재배치한다.
+    // 따라서 23 → 01 전환은 다음 복제 묶음의 바로 다음 썸네일로 이어진다.
     let rebased = false;
-    if (thumbnailPosition < total || thumbnailPosition >= total * 2) {
-      thumbnailPosition = total + getRealIndex();
+    if (thumbnailPosition < total || thumbnailPosition >= total * 4) {
+      thumbnailPosition = total * 2 + getRealIndex();
       rebased = true;
     }
 
@@ -179,9 +180,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     setPosition(true);
 
-    // 끝에서 처음(또는 처음에서 끝)으로 순환할 때 썸네일 바가 휘리릭 이동하지 않도록 즉시 정렬
-    const isLoopBoundary = index === total + 1 || index === 0;
-    updateThumbnails(isLoopBoundary ? "auto" : "smooth");
+    // 메인 사진의 무한 순환과 별개로 썸네일은 한 칸씩 자연스럽게 이동
+    updateThumbnails("smooth");
   }
 
   function nextSlide() {
