@@ -3,7 +3,7 @@
 ========================================================== */
 
 #location {
-  padding: 140px 24px;
+  padding: 90px 24px;
   background: #ffffff;
 }
 
@@ -113,7 +113,7 @@
 
 @media (max-width: 768px) {
   #location {
-    padding: 100px 20px;
+    padding: 60px 20px;
   }
 
   .location__content {
