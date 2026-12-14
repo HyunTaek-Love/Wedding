@@ -97,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let isAnimating = false;
   let touchStartX = 0;
   let touchStartY = 0;
+  let validTouchStart = false;
 
   function setPosition(animate = true) {
     track.style.transition = animate ? "transform 0.45s ease" : "none";
@@ -241,7 +242,11 @@ document.addEventListener("DOMContentLoaded", () => {
   track.addEventListener(
     "touchstart",
     (event) => {
-      if (event.touches.length !== 1) return;
+      if (event.touches.length !== 1) {
+        validTouchStart = false;
+        return;
+      }
+      validTouchStart = true;
       touchStartX = event.changedTouches[0].clientX;
       touchStartY = event.changedTouches[0].clientY;
       stopAuto();
@@ -252,11 +257,13 @@ document.addEventListener("DOMContentLoaded", () => {
   track.addEventListener(
     "touchend",
     (event) => {
-      if (event.changedTouches.length !== 1) {
+      if (!validTouchStart || event.changedTouches.length !== 1) {
+        validTouchStart = false;
         restartAuto();
         return;
       }
 
+      validTouchStart = false;
       const dx = touchStartX - event.changedTouches[0].clientX;
       const dy = touchStartY - event.changedTouches[0].clientY;
 
