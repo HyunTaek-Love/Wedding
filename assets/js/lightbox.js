@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const lightbox = document.getElementById("lightbox");
   const lightboxImage = document.getElementById("lightboxImage");
+  const lightboxCounter = document.getElementById("lightboxCounter");
   const closeButton = document.getElementById("lightboxClose");
   const prevButton = document.getElementById("lightboxPrev");
   const nextButton = document.getElementById("lightboxNext");
@@ -40,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!lightbox.classList.contains("show")) {
         lightboxImage.removeAttribute("src");
         lightboxImage.alt = "";
+        if (lightboxCounter) lightboxCounter.textContent = "";
       }
     }, 350);
   }
@@ -49,6 +51,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     lightboxImage.src = image.src;
     lightboxImage.alt = image.alt || "웨딩 사진";
+
+    if (lightboxCounter) {
+      lightboxCounter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
+      lightboxCounter.setAttribute(
+        "aria-label",
+        `전체 ${galleryImages.length}장 중 ${currentIndex + 1}번째 사진`,
+      );
+    }
   }
 
   function nextImage() {
