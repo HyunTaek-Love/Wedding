@@ -1,0 +1,26 @@
+// 자동 생성 파일입니다. 직접 수정하지 마세요.
+window.WEDDING_GALLERY_IMAGES = [
+  "assets/images/gallery/gallery01.jpg",
+  "assets/images/gallery/gallery02.jpg",
+  "assets/images/gallery/gallery03.jpg",
+  "assets/images/gallery/gallery04.jpg",
+  "assets/images/gallery/gallery05.jpg",
+  "assets/images/gallery/gallery06.jpg",
+  "assets/images/gallery/gallery07.jpg",
+  "assets/images/gallery/gallery08.jpg",
+  "assets/images/gallery/gallery09.jpg",
+  "assets/images/gallery/gallery10.jpg",
+  "assets/images/gallery/gallery11.jpg",
+  "assets/images/gallery/gallery12.jpg",
+  "assets/images/gallery/gallery13.jpg",
+  "assets/images/gallery/gallery14.jpg",
+  "assets/images/gallery/gallery15.jpg",
+  "assets/images/gallery/gallery16.jpg",
+  "assets/images/gallery/gallery17.jpg",
+  "assets/images/gallery/gallery18.jpg",
+  "assets/images/gallery/gallery19.jpg",
+  "assets/images/gallery/gallery20.jpg",
+  "assets/images/gallery/gallery21.jpg",
+  "assets/images/gallery/gallery22.jpg",
+  "assets/images/gallery/gallery23.jpg"
+];
