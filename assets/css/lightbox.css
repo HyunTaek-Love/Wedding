@@ -148,3 +148,35 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+
+/* 현재 사진 순번 */
+.lightbox {
+  flex-direction: column;
+}
+
+.lightbox #lightboxImage {
+  max-height: 80vh;
+}
+
+.lightbox__counter {
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .lightbox #lightboxImage {
+    max-width: 90vw;
+    max-height: 78vh;
+  }
+
+  .lightbox__counter {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+}
