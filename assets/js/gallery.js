@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 현재 선택된 썸네일을 가로 스크롤 영역 중앙에 배치
-  function centerThumbnail(button) {
+  function centerThumbnail(button, behavior = "smooth") {
     if (!button) return;
 
     const buttonRect = button.getBoundingClientRect();
@@ -124,11 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     thumbnails.scrollTo({
       left: Math.max(0, targetLeft),
-      behavior: "smooth",
+      behavior,
     });
   }
 
-  function updateThumbnails() {
+  function updateThumbnails(behavior = "smooth") {
     const realIndex = getRealIndex();
 
     thumbnailButtons.forEach((button, index) => {
@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    centerThumbnail(thumbnailButtons[realIndex]);
+    centerThumbnail(thumbnailButtons[realIndex], behavior);
   }
 
   function goTo(index) {
@@ -153,7 +153,10 @@ document.addEventListener("DOMContentLoaded", () => {
     isAnimating = true;
 
     setPosition(true);
-    updateThumbnails();
+
+    // 끝에서 처음(또는 처음에서 끝)으로 순환할 때 썸네일 바가 휘리릭 이동하지 않도록 즉시 정렬
+    const isLoopBoundary = index === total + 1 || index === 0;
+    updateThumbnails(isLoopBoundary ? "auto" : "smooth");
   }
 
   function nextSlide() {
@@ -181,7 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     isAnimating = false;
-    updateThumbnails();
+    updateThumbnails("auto");
   });
 
   // 다음 버튼
