@@ -12,7 +12,7 @@ SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"}
 
 def natural_key(value: str):
     return [
-        int(part) if part.isdigit() else part.lower()
+        (1, int(part)) if part.isdigit() else (0, part.lower())
         for part in re.split(r"(\d+)", value)
     ]
 
