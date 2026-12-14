@@ -22,5 +22,6 @@ window.WEDDING_GALLERY_IMAGES = [
   "assets/images/gallery/gallery20.jpg",
   "assets/images/gallery/gallery21.jpg",
   "assets/images/gallery/gallery22.jpg",
-  "assets/images/gallery/gallery23.jpg"
+  "assets/images/gallery/gallery23.jpg",
+  "assets/images/gallery/gallery24.jpg"
 ];
